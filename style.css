@@ -1,0 +1,211 @@
+:root {
+  --bg: #fafafa;
+  --fg: #1b1b1b;
+  --muted: #555;
+  --line: #1b1b1b;
+  --panel: #ffffff;
+  --layer-bg: #f0f0f0;
+  --layer-line: #9a9a9a;
+  --c-user: #f4a577;
+  --c-collab: #bfb3f6;
+  --c-dev: #8dbcf0;
+  --on-step: #111;
+  --lane: #d6d6d6;
+  --tag-bg: #ffffff;
+  --tag-fg: #1b1b1b;
+  --link: #0b5cad;
+  --focus: #b15d00;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #171717;
+    --fg: #ececec;
+    --muted: #b0b0b0;
+    --line: #ececec;
+    --panel: #212121;
+    --layer-bg: #222;
+    --layer-line: #6a6a6a;
+    --c-user: #a8481a;
+    --c-collab: #5b4bb0;
+    --c-dev: #2d6cb5;
+    --on-step: #fff;
+    --lane: #3a3a3a;
+    --tag-bg: #111;
+    --tag-fg: #f0f0f0;
+    --link: #8ec2ff;
+    --focus: #ffb74d;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 16px/1.6 system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif;
+}
+a { color: var(--link); }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.site-head, .controls, .legend, .pending, .site-foot, .detail-page { padding-left: 16px; padding-right: 16px; }
+.site-head { padding-top: 24px; }
+h1 { margin: 0 0 8px; font-size: clamp(1.5rem, 4vw, 2.2rem); line-height: 1.3; }
+.status {
+  display: inline-block;
+  margin: 0 0 12px;
+  padding: 2px 10px;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: .9rem;
+}
+.lead { max-width: 60em; margin: 0 0 16px; color: var(--muted); }
+
+/* 設定 */
+.controls { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: flex-start; margin-bottom: 12px; }
+.axes { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.axis label { font-weight: 700; margin-right: 8px; }
+.axis select { font: inherit; padding: 4px 8px; background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; }
+.axis .effect { display: block; font-size: .8rem; color: var(--muted); }
+.vp-box { border: 1px solid var(--layer-line); border-radius: 8px; background: var(--panel); padding: 6px 12px; }
+.vp-box summary { cursor: pointer; font-weight: 700; }
+.vp-list { border: 0; margin: 8px 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.vp-list label { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; }
+.vp-list .forms { font-size: .75rem; color: var(--muted); }
+.vp-list input { width: 18px; height: 18px; }
+
+/* 凡例 */
+.legend { margin-bottom: 8px; }
+.legend-title { font-size: .85rem; margin: 0 0 4px; font-weight: 400; color: var(--muted); }
+#legend-list { list-style: none; margin: 0; padding: 8px 12px; display: flex; flex-wrap: wrap; gap: 8px 24px; border: 1px solid var(--layer-line); border-radius: 10px; font-size: .85rem; }
+#legend-list li { display: inline-flex; align-items: center; gap: 8px; }
+.bracket-icon { display: inline-block; width: 40px; height: 8px; border: 2px solid var(--line); border-top: 0; }
+.lane-icon { display: inline-block; padding: 0 8px; border-radius: 6px; background: var(--lane); border: 1px solid var(--layer-line); font-size: .8rem; }
+
+/* 全体図 */
+.scroller { overflow-x: auto; padding-bottom: 8px; }
+.scroll-hint { display: none; margin: 0 16px 4px; font-size: .85rem; color: var(--muted); }
+@media (max-width: 899px) {
+  .scroll-hint { display: block; }
+  .lane-box { font-size: .75rem; padding: 6px 6px; }
+  .lane { padding-right: 8px; }
+}
+.map { position: relative; min-width: 1320px; /* 210 + 128×7 + 列の間隔112 + 枠の余白24 + 図の余白56 = 1298 以上 */ padding: 56px 40px 72px 16px; }
+.map svg.arrows { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.arrows path.edge { fill: none; stroke: var(--line); stroke-width: 2; }
+.arrows path.edge.dash { stroke-dasharray: 8 6; }
+.arrows marker path { fill: none; stroke: var(--line); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.arrows text { fill: var(--fg); font-size: 14px; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 8px; stroke-linejoin: round; }
+
+.layer { margin-top: 64px; }
+.layer:first-child { margin-top: 0; }
+.layer-label { margin: 0 0 6px 4px; font-size: .85rem; }
+.layer-box {
+  display: grid;
+  grid-template-columns: var(--cols);
+  column-gap: 16px;
+  padding: 12px;
+  background: var(--layer-bg);
+  border: 1px solid var(--layer-line);
+  border-radius: 12px;
+  align-items: start;
+}
+.lane { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 8px; padding-right: 16px; border-right: 2px solid var(--line); align-self: stretch; }
+.lane-box { padding: 8px 10px; border-radius: 10px; background: var(--lane); border: 1px solid var(--layer-line); font-size: .85rem; text-align: center; line-height: 1.4; }
+
+.step {
+  grid-row: 1;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 88px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+  color: var(--on-step);
+  text-align: center;
+  font: inherit;
+  line-height: 1.4;
+  margin: 0;
+}
+.layer[data-layer="collab"] .step, .layer[data-layer="dev"] .step { min-height: 120px; }
+.layer[data-layer="user"] .step { background: var(--c-user); }
+.layer[data-layer="collab"] .step { background: var(--c-collab); }
+.layer[data-layer="dev"] .step { background: var(--c-dev); }
+.step .name { font-weight: 700; }
+.step .sub { font-size: .85rem; }
+button.step { cursor: pointer; width: 100%; }
+button.step .name { text-decoration: underline; text-underline-offset: 3px; }
+button.step .name::before { content: "＋ "; text-decoration: none; display: inline-block; }
+.tag {
+  display: inline-block; margin-top: 4px; padding: 0 6px;
+  font: .75rem/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--tag-bg); color: var(--tag-fg);
+  border: 1px solid var(--line); border-radius: 6px;
+}
+
+/* 括弧(複数の工程にかかる観点) */
+.bracket { margin-top: 12px; }
+.bracket-line { height: 8px; border: 2px solid var(--line); border-top: 0; }
+.bracket-text { margin: 4px 0 0; font-size: .85rem; }
+
+/* 詳細を開いた状態(広い画面): 開いた工程の列だけを広げ、ほかは名前だけの細い箱にする */
+.map.is-focus .step.compact { padding: 10px 4px; }
+.map.is-focus .step.compact .sub, .map.is-focus .step.compact .tag { display: none; }
+.map.is-focus .step.compact .name { writing-mode: vertical-rl; letter-spacing: .1em; }
+.map.is-focus button.step.compact .name::before { content: none; }
+.step.focused { align-items: stretch; justify-content: flex-start; text-align: left; padding: 12px; }
+.focused-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.focused-head .name::before { content: none; }
+.close-btn { font: inherit; padding: 2px 10px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); cursor: pointer; }
+
+/* 詳細(広い画面の中と、狭い画面のページで共通) */
+.detail-intro { margin: 8px 0; font-size: .9rem; }
+.frame-head { margin: 8px 0; }
+.frame-head .example { color: inherit; opacity: .85; font-size: .85rem; margin-left: 8px; }
+.detail-body { display: flex; gap: 12px; align-items: stretch; }
+.detail-lane { display: flex; flex-direction: column; gap: 8px; padding-right: 12px; border-right: 2px solid var(--line); min-width: 130px; }
+.detail-lane .lane-box { color: var(--fg); }
+.detail-steps { flex: 1; display: flex; align-items: stretch; gap: 0; min-width: 0; }
+.sub-step { flex: 1 1 0; min-width: 0; padding: 10px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--c-dev); color: var(--on-step); }
+.sub-step h3 { margin: 0; font-size: 1rem; }
+.sub-step .sub { margin: 0 0 6px; font-size: .85rem; }
+.sub-step ul { margin: 0; padding-left: 1.2em; font-size: .9rem; }
+.sub-arrow { flex: 0 0 28px; align-self: center; text-align: center; font-size: 1.4rem; color: var(--fg); }
+.ai-block { margin-top: 10px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); font-size: .85rem; }
+.ai-block .ai-label { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--line); border-radius: 6px; font-weight: 700; }
+.ai-block .draft { font-size: .75rem; color: var(--muted); margin-left: 4px; }
+.ai-block p { margin: 4px 0 0; }
+.detail-loop { margin-top: 10px; padding: 4px 8px; border-bottom: 2px dashed var(--line); text-align: center; font-size: .9rem; }
+.detail-note { margin: 8px 0 0; font-size: .8rem; opacity: .85; }
+
+/* 狭い画面の詳細ページ */
+.detail-page { padding-top: 12px; padding-bottom: 24px; }
+.detail-nav { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; font-size: .95rem; }
+.detail-nav .cur { font-weight: 700; }
+.detail-nav .pending-name { color: var(--muted); }
+.detail-page h2 { margin: 0 0 8px; font-size: 1.6rem; }
+.detail-page .detail-body { flex-direction: column; }
+.detail-page .detail-lane { border-right: 0; padding-right: 0; flex-direction: row; flex-wrap: wrap; min-width: 0; }
+.detail-page .detail-steps { flex-direction: column; }
+.detail-page .sub-arrow { transform: rotate(90deg); padding: 4px 0; flex-basis: 32px; }
+
+/* 未反映項目の一覧 */
+.pending { margin: 24px 0; }
+.pending h2 { font-size: 1.2rem; margin: 0 0 4px; }
+.pending .pending-lead { margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+.pending ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.pending li { padding: 10px 12px; border: 1px solid var(--layer-line); border-radius: 10px; background: var(--panel); }
+.pending .item-title { font-weight: 700; }
+.pending .item-status { display: inline-block; margin-right: 6px; padding: 0 8px; font-size: .75rem; border: 1px solid var(--line); border-radius: 6px; }
+.pending .item-note { margin: 4px 0; font-size: .85rem; color: var(--muted); }
+.pending .item-link { display: block; font-size: .85rem; }
+
+.site-foot { padding-top: 12px; padding-bottom: 32px; border-top: 1px solid var(--layer-line); font-size: .85rem; color: var(--muted); }
+.site-foot p { margin: 4px 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .map, .step { transition: none; }
+}
