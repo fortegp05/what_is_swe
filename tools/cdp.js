@@ -82,6 +82,14 @@ async function launch() {
       const r = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: h, scale: 1 } });
       fs.writeFileSync(file, Buffer.from(r.data, 'base64'));
     },
+    // 実際のキー入力(Tab、Enter、Escape など)を送る
+    async press(key) {
+      const code = { Tab: 9, Enter: 13, Escape: 27 }[key];
+      const base = { key, code: key, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code };
+      await send('Input.dispatchKeyEvent', { type: 'keyDown', ...base, text: key === 'Enter' ? String.fromCharCode(13) : undefined });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+      await sleep(80);
+    },
     sleep,
     async close() {
       try { ws.close(); } catch (_) { /* 終了時 */ }

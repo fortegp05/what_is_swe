@@ -189,6 +189,24 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     check('スマホ幅: 戻ると全体図が出る', await b.eval(`document.getElementById('detail-page').hidden && !document.getElementById('overview').hidden`), '戻らない');
     check('スマホ幅: 戻ると、移る前のスクロール位置に戻る', (await b.eval('window.scrollY')) === phoneY, `移る前${phoneY}→戻った後${await b.eval('window.scrollY')}`);
 
+    // ---- キーボード操作(実際のキー入力) ----
+    await b.open(URL, { width: 1500, height: 1000 });
+    let reached = false;
+    for (let i = 0; i < 80 && !reached; i++) {
+      await b.press('Tab');
+      reached = await b.eval(`document.activeElement && document.activeElement.dataset && document.activeElement.dataset.step === 'design-dev'`);
+    }
+    check('キーボード: Tab で「設計・開発」の箱に移れる', reached, '80回 Tab を押しても届かない');
+    await b.press('Enter');
+    await b.eval('new Promise((r) => setTimeout(r, 400))');
+    check('キーボード: Enter で詳細が開く', await b.eval(`!!document.querySelector('.step.focused .detail')`), '開かない');
+    check('キーボード: 開いた詳細の「閉じる」ボタンに Tab で移れる', await (async () => { for (let i = 0; i < 20; i++) { if (await b.eval(`document.activeElement.classList.contains('close-btn')`)) return true; await b.press('Tab'); } return false; })(), '届かない');
+    await b.press('Escape');
+    await b.eval('new Promise((r) => setTimeout(r, 400))');
+    check('キーボード: Escape で詳細が閉じる', await b.eval(`!document.querySelector('.step.focused')`), '閉じない');
+    // チェックボックスは、フォーカスして Space で切り替えられる(標準の input)
+    check('キーボード: 観点のチェックボックスは標準の input で、Tab の順に入る', await b.eval(`[...document.querySelectorAll('[data-vp-toggle]')].every((c) => c.tagName === 'INPUT' && c.type === 'checkbox' && c.tabIndex >= 0)`), '標準でない');
+
     // ---- 現状表示・一覧・ライセンス表示 ----
     await b.open(URL, { width: 1500, height: 1000 });
     check('現状表示が出る', (await b.eval(`document.getElementById('status').textContent`)) === 'v1: 詳細は設計・開発のみ', await b.eval(`document.getElementById('status').textContent`));
