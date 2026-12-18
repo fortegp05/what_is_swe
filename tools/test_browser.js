@@ -1,11 +1,12 @@
 'use strict';
 // 画面のテスト。Chrome で実際に開き、箱の重なり・文字の切れ・矢印のつながり・観点の切り替え・幅ごとの表示を測る。
-// 実行: node tools/test_browser.js [--shots 出力フォルダ]
+// 実行: node tools/test_browser.js [--shots 出力フォルダ](公開サイトを測るとき: SWE_URL=https://.../ node tools/test_browser.js)
 // 見た目(色、余白、読みやすさ)は測れないので、スクリーンショットで目視する(--shots)。スマホ実機の確認は別に行う。
 const path = require('path');
 const { launch } = require('./cdp.js');
 
-const URL = 'file:///' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/');
+// 環境変数 SWE_URL に公開 URL(末尾の / まで)を入れると、公開されたサイトを測る。既定は手元の index.html
+const URL = process.env.SWE_URL || 'file:///' + path.resolve(__dirname, '..', 'index.html').replace(/\\/g, '/');
 const shotsDir = process.argv.includes('--shots') ? process.argv[process.argv.indexOf('--shots') + 1] : null;
 
 // 画面の中で測る。違反の文字列の配列を返す。
@@ -77,6 +78,7 @@ const MEASURE = `(() => {
   return { skipped: false, out, steps: steps.length, paths: paths.length };
 })()`;
 
+console.log('対象: ' + URL);
 const results = [];
 function check(name, ok, detail) {
   results.push({ name, ok });
