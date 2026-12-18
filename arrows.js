@@ -45,6 +45,25 @@
       const ym = (a.y + b.y) / 2;
       return { points: [a, { x: a.x, y: ym }, { x: b.x, y: ym }, b], label: null };
     }
+    // 端がずれているとき、線を斜めにしない。相手の箱の範囲に入るなら、その高さ(幅)でつなぐ。入らないなら、間で直角に曲げる。
+    const M = 8;
+    if (edge.fromSide === 'left' || edge.fromSide === 'right') {
+      if (Math.abs(a.y - b.y) > 1) {
+        if (a.y >= t.top + M && a.y <= t.bottom - M) b.y = a.y;
+        else if (b.y >= f.top + M && b.y <= f.bottom - M) a.y = b.y;
+        else {
+          const xm = (a.x + b.x) / 2;
+          return { points: [a, { x: xm, y: a.y }, { x: xm, y: b.y }, b], label: null };
+        }
+      }
+    } else if (Math.abs(a.x - b.x) > 1) {
+      if (a.x >= t.left + M && a.x <= t.right - M) b.x = a.x;
+      else if (b.x >= f.left + M && b.x <= f.right - M) a.x = b.x;
+      else {
+        const ym = (a.y + b.y) / 2;
+        return { points: [a, { x: a.x, y: ym }, { x: b.x, y: ym }, b], label: null };
+      }
+    }
     return { points: [a, b], label: null };
   }
 

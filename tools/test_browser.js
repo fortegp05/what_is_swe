@@ -51,6 +51,13 @@ const MEASURE = `(() => {
     const s = p.getPointAtLength(0), t = p.getPointAtLength(len);
     if (dist(s, from) > 2) out.push('矢印の始点が箱から離れる: ' + e.id + ' ' + dist(s, from).toFixed(1));
     if (dist(t, to) > 2) out.push('矢印の終点が箱から離れる: ' + e.id + ' ' + dist(t, to).toFixed(1));
+    let last = null;
+    for (const sg of p.getAttribute('d').match(/[MLQ][^MLQ]*/g)) {
+      const n = sg.slice(1).trim().split(/[ ,]+/).map(Number);
+      if (sg[0] === 'M') last = { x: n[0], y: n[1] };
+      else if (sg[0] === 'L') { const q = { x: n[0], y: n[1] }; if (Math.abs(q.x - last.x) > 0.5 && Math.abs(q.y - last.y) > 0.5) out.push('矢印が斜め: ' + e.id); last = q; }
+      else last = { x: n[2], y: n[3] };
+    }
     for (let d = 6; d < len - 6; d += 4) {
       const q = p.getPointAtLength(d);
       if (q.x < -1 || q.y < -1 || q.x > mr.width + 1 || q.y > mr.height + 1) { out.push('矢印が図の外へ出る: ' + e.id); break; }
@@ -90,6 +97,7 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     await b.open(URL, { width: 1500, height: 1000 });
     await measure(b, '広い画面: 全体図');
     check('広い画面: ページ全体が横にはみ出さない', await pageOverflow(b), '横スクロールが出る');
+    check('既定は閉じた状態(詳細は閉じ、観点のパネルも閉じている)', await b.eval(`!document.querySelector('.step.focused') && document.getElementById('vp-box').open === false`), '開いている');
     await shot(b, 'wide-overview');
 
     // 観点ごとのチェックボックス: 切ると隠れる、戻すと出る、そのたびに図が崩れない
@@ -131,6 +139,23 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     await b.eval('new Promise((r) => setTimeout(r, 400))');
     check('閉じると全体図に戻る(進め方の選択は残る)', await b.eval(`!document.querySelector('.step.focused') && !location.hash.includes('step=')`), 'hash=' + await b.eval('location.hash'));
 
+    // ---- 開閉してもスクロール位置が動かない(広い画面、窓を低くして縦にスクロールできる状態で) ----
+    await b.open(URL, { width: 1500, height: 700 });
+    await b.eval('window.scrollTo(0, 420)');
+    const y0 = await b.eval('window.scrollY');
+    check('(前提)窓を低くして縦にスクロールできる', y0 > 300, 'scrollY=' + y0);
+    await b.eval(`document.querySelector('button.step[data-step="design-dev"]').click()`);
+    await b.eval('new Promise((r) => setTimeout(r, 500))');
+    check('詳細を開いても縦のスクロール位置が動かない', (await b.eval('window.scrollY')) === y0, `前${y0}→後${await b.eval('window.scrollY')}`);
+    check('開いた詳細が、横にはみ出さず見える', await b.eval(`(() => { const p = document.getElementById('step-design-dev').getBoundingClientRect(); const s = document.getElementById('overview').getBoundingClientRect(); return p.left >= s.left - 1 && p.right <= s.right + 1; })()`), '見切れる');
+    await b.eval(`document.querySelector('.close-btn').click()`);
+    await b.eval('new Promise((r) => setTimeout(r, 500))');
+    check('閉じても縦のスクロール位置が動かない', (await b.eval('window.scrollY')) === y0, `前${y0}→後${await b.eval('window.scrollY')}`);
+    // ファーストビュー(参考値。窓 1920×950 のとき、図の下端がどこか)
+    await b.open(URL, { width: 1920, height: 950 });
+    const bottom = await b.eval(`Math.round(document.getElementById('map').getBoundingClientRect().bottom)`);
+    console.log(`参考: 窓 1920×950 で、図の下端は ${bottom}px(窓の高さ 950px)${bottom <= 950 ? ' → 図が1画面に収まる' : ' → 収まらない'}`);
+
     // ---- やや狭い画面(1100px) ----
     await b.open(URL, { width: 1100, height: 900 });
     await measure(b, '1100px: 全体図');
@@ -142,7 +167,13 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     check('スマホ幅: 全体図は枠の中で横にスクロールできる', await b.eval(`(() => { const s = document.getElementById('overview'); return s.scrollWidth > s.clientWidth; })()`), 'スクロールできない');
     await measure(b, 'スマホ幅: 全体図');
     await shot(b, 'phone-overview');
-    await b.hash('step=design-dev');
+    check('スマホ幅: 詳細のある箱は「詳細ページへ ›」の表示で、「＋」は出ない', await b.eval(`(() => { const e = document.querySelector('button.step[data-step="design-dev"]'); return e.classList.contains('to-page') && e.querySelector('.go').textContent === '詳細ページへ ›' && getComputedStyle(e.querySelector('.name'), '::before').content === 'none' && getComputedStyle(e.querySelector('.go')).display !== 'none'; })()`), '表示が違う');
+    check('スマホ幅: 凡例も「ページに移る」の説明になる', await b.eval(`document.querySelector('#legend-list [data-legend="plus"]').textContent.includes('詳細のページに移ります')`), await b.eval(`document.querySelector('#legend-list [data-legend="plus"]').textContent`));
+    await b.eval('window.scrollTo(0, 260)');
+    const phoneY = await b.eval('window.scrollY');
+    await b.eval(`document.querySelector('button.step[data-step="design-dev"]').click()`);
+    await b.eval('new Promise((r) => setTimeout(r, 500))');
+    check('スマホ幅: 詳細のページは先頭から表示される', (await b.eval('window.scrollY')) === 0, 'scrollY=' + await b.eval('window.scrollY'));
     check('スマホ幅: 詳細は別ページで表示される', await b.eval(`!document.getElementById('detail-page').hidden && document.getElementById('overview').hidden`), '切り替わらない');
     check('スマホ幅: 詳細ページでページ全体が横にはみ出さない', await pageOverflow(b), 'scrollWidth=' + await b.eval('document.documentElement.scrollWidth'));
     check('スマホ幅: 戻るリンクと前後の工程がある', await b.eval(`!!document.querySelector('#detail-page a[href="#"]') && document.querySelectorAll('#detail-page .detail-nav > span').length === 3`), 'ない');
@@ -152,6 +183,7 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     // 戻る: ハッシュを空にすると全体図に戻る
     await b.hash('');
     check('スマホ幅: 戻ると全体図が出る', await b.eval(`document.getElementById('detail-page').hidden && !document.getElementById('overview').hidden`), '戻らない');
+    check('スマホ幅: 戻ると、移る前のスクロール位置に戻る', (await b.eval('window.scrollY')) === phoneY, `移る前${phoneY}→戻った後${await b.eval('window.scrollY')}`);
 
     // ---- 現状表示・一覧・ライセンス表示 ----
     await b.open(URL, { width: 1500, height: 1000 });

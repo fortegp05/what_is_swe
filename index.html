@@ -9,24 +9,28 @@
 </head>
 <body>
   <header class="site-head">
-    <h1 id="title"></h1>
-    <p id="status" class="status" role="status"></p>
-    <p id="lead" class="lead"></p>
+    <div class="title-row">
+      <h1 id="title"></h1>
+      <p id="status" class="status" role="status"></p>
+    </div>
+    <details class="lead-box">
+      <summary>この図について</summary>
+      <p id="lead" class="lead"></p>
+    </details>
   </header>
 
   <section class="controls" aria-label="表示の設定">
     <div id="axes" class="axes"></div>
-    <details id="vp-box" class="vp-box" open>
+    <details id="vp-box" class="vp-box">
       <summary>観点の表示を切り替える</summary>
       <fieldset id="vp-list" class="vp-list">
         <legend class="sr-only">観点</legend>
       </fieldset>
     </details>
-  </section>
-
-  <section id="legend" class="legend" aria-label="横串の読み方">
-    <h2 class="legend-title">横串の読み方</h2>
-    <ul id="legend-list"></ul>
+    <section id="legend" class="legend" aria-label="横串の読み方">
+      <h2 class="legend-title">横串の読み方</h2>
+      <ul id="legend-list"></ul>
+    </section>
   </section>
 
   <main>

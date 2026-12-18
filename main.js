@@ -44,6 +44,7 @@
       if (v && a.options.some((o) => o.id === v)) state.frame[a.id] = v;
     }
   }
+  let pendingKeep = null; // hashchange 経由で描き直すとき、飛ばされる前のスクロール位置
   function writeHash(next) {
     const p = new URLSearchParams();
     if (next.step) p.set('step', next.step);
@@ -52,7 +53,16 @@
     }
     const s = p.toString();
     if (('#' + s) === location.hash || (!s && !location.hash)) return render();
-    location.hash = s;
+    // location.hash = '' はブラウザが先頭へスクロールするため、履歴を直接書き換えて、自分で描き直す
+    try {
+      history.pushState(null, '', location.pathname + location.search + (s ? '#' + s : ''));
+    } catch (e) {
+      pendingKeep = { y: window.scrollY, left: document.getElementById('overview').scrollLeft };
+      location.hash = s; // 書き換えできない環境では、従来どおり(hashchange で描き直される)
+      return;
+    }
+    readHash();
+    render();
   }
 
   // ---- 詳細(広い画面の中と、狭い画面のページで共通) ----
@@ -101,8 +111,8 @@
     }
     const map = h('div', { class: 'map' + (focusId ? ' is-focus' : ''), id: 'map' });
     map.style.setProperty('--cols', cols.join(' '));
-    // 開いた列は広いので、図の最小幅も広げる(210 + 64×6 + 1000 + 列の間隔 + 余白)
-    if (focusId) map.style.minWidth = '1800px';
+    // 開いた列は広いので、図の最小幅も広げる(210 + 64×6 + 1000 + 列の間隔44×7 + 余白80 = 1982 以上)
+    if (focusId) map.style.minWidth = '2000px';
 
     for (const layer of guide.layers) {
       const brackets = guide.brackets.filter((b) => stepById.get(b.from).layer === layer.id);
@@ -144,11 +154,14 @@
         buildDetail(s.id));
     }
     const compact = focusId ? ' compact' : '';
-    const kids = [h('span', { class: 'name', text: s.name }), h('span', { class: 'sub', text: s.sub }), tags];
+    // 狭い画面では、押すと別ページに移る。「＋」ではなく、移ることが分かる表示にする
+    const toPage = !WIDE.matches && hasDetail(s.id);
+    const kids = [h('span', { class: 'name', text: s.name }), h('span', { class: 'sub', text: s.sub }), tags,
+      toPage ? h('span', { class: 'go', 'aria-hidden': 'true', text: '詳細ページへ ›' }) : null];
     if (hasDetail(s.id)) {
       return h('button', {
-        class: 'step' + compact, style, type: 'button', 'data-step': s.id,
-        'aria-expanded': 'false', 'aria-label': `${s.name}の詳細を開く`,
+        class: 'step' + compact + (toPage ? ' to-page' : ''), style, type: 'button', 'data-step': s.id,
+        'aria-expanded': toPage ? null : 'false', 'aria-label': toPage ? `${s.name}の詳細ページへ移動する` : `${s.name}の詳細を開く`,
         onclick: () => writeHash({ step: s.id }),
       }, kids);
     }
@@ -257,11 +270,10 @@
         }),
         v.label, h('span', { class: 'forms', text: `(${v.forms.join('・')})` })));
     }
-    if (!WIDE.matches) document.getElementById('vp-box').open = false;
 
     const legend = document.getElementById('legend-list');
     const icon = { tag: () => h('span', { class: 'tag', text: '#観点' }), bracket: () => h('span', { class: 'bracket-icon' }), people: () => h('span', { class: 'lane-icon', text: '横串' }), plus: () => null };
-    for (const l of guide.legend) legend.append(h('li', {}, icon[l.form](), l.text));
+    for (const l of guide.legend) legend.append(h('li', { 'data-legend': l.form }, icon[l.form](), h('span', { class: 'legend-text', text: l.text })));
 
     const p = document.getElementById('pending');
     const issueUrl = (title) => `https://github.com/${pending.repo}/issues/new?title=${encodeURIComponent('[入れてほしい] ' + title)}`;
@@ -276,24 +288,55 @@
   }
 
   // ---- 描画 ----
+  let saved = null; // 詳細のページに移る前の、全体図のスクロール位置(戻ったときに戻す)
+
+  // 開いた詳細が横にはみ出していたら、見える位置まで横にだけ動かす(縦は動かさない)
+  function revealFocus(overview) {
+    const el = state.step && document.getElementById('step-' + state.step);
+    if (!el) return;
+    const pr = el.getBoundingClientRect();
+    const sr = overview.getBoundingClientRect();
+    if (pr.right > sr.right - 8) overview.scrollLeft += pr.right - sr.right + 16;
+    if (pr.left < sr.left + 8) overview.scrollLeft -= sr.left - pr.left + 16;
+  }
+
   function render() {
     const overview = document.getElementById('overview');
     const page = document.getElementById('detail-page');
     for (const a of guide.axes) document.getElementById('axis-' + a.id).value = state.frame[a.id];
+    const legendPlus = document.querySelector('#legend-list [data-legend="plus"] .legend-text');
+    const plus = guide.legend.find((l) => l.form === 'plus');
+    if (legendPlus && plus) legendPlus.textContent = WIDE.matches ? plus.text : (plus.textNarrow || plus.text);
+
+    const wasPage = !page.hidden;
     const asPage = !WIDE.matches && state.step;
+    const keep = pendingKeep || { y: window.scrollY, left: overview.scrollLeft };
+    pendingKeep = null;
+    if (asPage && !wasPage && !overview.hidden) saved = keep;
+
     document.getElementById('legend').hidden = !!asPage;
     document.getElementById('scroll-hint').hidden = !!asPage;
     overview.hidden = !!asPage;
     page.hidden = !asPage;
     if (asPage) {
+      const stepChanged = page.dataset.step !== state.step;
       buildPage();
+      page.dataset.step = state.step;
+      if (!wasPage || stepChanged) window.scrollTo(0, 0); // 別のページに移ったので、先頭から
     } else {
+      // 作り直す間に、ページの高さが縮んでスクロール位置が動かないようにする
+      overview.style.minHeight = overview.offsetHeight + 'px';
       overview.replaceChildren(buildMap());
+      overview.style.minHeight = '';
       observe();
+      const to = wasPage && saved ? saved : keep;
+      saved = null;
+      window.scrollTo(0, to.y);
+      overview.scrollLeft = to.left;
+      revealFocus(overview);
     }
     applyVisibility();
     drawArrows();
-    if (state.step && !asPage) document.getElementById('step-' + state.step)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   let ro = null;
@@ -304,7 +347,7 @@
     ro.observe(document.getElementById('map'));
   }
 
-  window.addEventListener('hashchange', () => { readHash(); render(); window.scrollTo(0, 0); });
+  window.addEventListener('hashchange', () => { readHash(); render(); });
   window.addEventListener('resize', drawArrows);
   WIDE.addEventListener('change', render);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && state.step) writeHash({ step: null }); });
