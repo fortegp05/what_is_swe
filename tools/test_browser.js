@@ -195,6 +195,9 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     const nPending = await b.eval('window.SWE.pending.items.length');
     check('未反映項目の一覧が全件出る', await b.eval(`document.querySelectorAll('#pending li').length === ${nPending}`), '件数が合わない');
     check('「入れてほしい」のリンクが全件ある', await b.eval(`[...document.querySelectorAll('#pending .item-link')].every((a) => a.href.startsWith('https://github.com/fortegp05/what_is_swe/issues/new?title='))`), 'リンクが違う');
+    const ext = await b.eval(`(() => { const all = [...document.querySelectorAll('a[href]')].filter((a) => new URL(a.href).origin !== location.origin); return { n: all.length, bad: all.filter((a) => !(a.target === '_blank' && /noopener/.test(a.rel))).map((a) => a.href.slice(0, 50)) }; })()`);
+    check(`外部へのリンク ${ext.n} 件は、すべて新しいタブで開く(target=_blank、rel に noopener)`, ext.n === nPending + 3 && ext.bad.length === 0, `想定${nPending + 3}件、実際${ext.n}件、条件外: ${ext.bad.join(' / ')}`);
+    check('同じページ内のリンクは、新しいタブで開かない', await b.eval(`[...document.querySelectorAll('a[href^="#"]')].every((a) => a.target !== '_blank')`), '開いてしまう');
     check('フッターに著作権表示がある', await b.eval(`document.querySelector('.site-foot').textContent.includes('© 2026 FORTE')`), 'ない');
     check('ボタンの工程は、詳細のある工程だけ', await b.eval(`[...document.querySelectorAll('button.step')].map((e) => e.dataset.step).join() === 'design-dev'`), await b.eval(`[...document.querySelectorAll('button.step')].map((e) => e.dataset.step).join()`));
   } finally {

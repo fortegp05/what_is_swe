@@ -31,6 +31,10 @@
     return e;
   }
 
+  // 外部サイトへのリンクは、新しいタブで開く(読んでいた図の位置を失わないため)。スクリーンリーダー向けに、その旨も添える
+  const ext = (props, text) => h('a', { ...props, target: '_blank', rel: 'noopener noreferrer' },
+    text, h('span', { class: 'sr-only', text: '(新しいタブで開きます)' }));
+
   const hasDetail = (id) => Object.prototype.hasOwnProperty.call(details, id);
   const tagEl = (vp) => h('span', { class: 'tag', 'data-vp': vp, text: '#' + vpById.get(vp).label });
 
@@ -279,12 +283,12 @@
     const issueUrl = (title) => `https://github.com/${pending.repo}/issues/new?title=${encodeURIComponent('[入れてほしい] ' + title)}`;
     p.append(h('h2', { id: 'pending-title', text: '図に反映できていない項目' }),
       h('p', { class: 'pending-lead' }, 'いまの図に入っていない項目です。入れてほしいものは issue で教えてください。ここにない項目の提案も歓迎します(',
-        h('a', { href: `https://github.com/${pending.repo}/issues/new`, rel: 'noopener', text: '新しい issue を作る' }), ')。'),
+        ext({ href: `https://github.com/${pending.repo}/issues/new` }, '新しい issue を作る'), ')。'),
       h('ul', {}, pending.items.map((it) => h('li', { 'data-pending': it.id },
         h('span', { class: 'item-status', text: it.status }),
         h('span', { class: 'item-title', text: it.title }),
         it.note ? h('p', { class: 'item-note', text: it.note }) : null,
-        h('a', { class: 'item-link', href: issueUrl(it.title), rel: 'noopener', text: '入れてほしい(issue を開く)' })))));
+        ext({ class: 'item-link', href: issueUrl(it.title) }, '入れてほしい(issue を開く)')))));
   }
 
   // ---- 描画 ----
