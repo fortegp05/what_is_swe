@@ -322,7 +322,8 @@
       const stepChanged = page.dataset.step !== state.step;
       buildPage();
       page.dataset.step = state.step;
-      if (!wasPage || stepChanged) window.scrollTo(0, 0); // 別のページに移ったので、先頭から
+      // 別のページに移ったので、詳細ページの先頭(戻るリンクと見出し)が窓の上端に来るようにする。タイトルや設定は、上へスクロールすれば見える
+      if (!wasPage || stepChanged) window.scrollTo(0, window.scrollY + page.getBoundingClientRect().top);
     } else {
       // 作り直す間に、ページの高さが縮んでスクロール位置が動かないようにする
       overview.style.minHeight = overview.offsetHeight + 'px';

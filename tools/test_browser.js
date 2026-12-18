@@ -173,7 +173,9 @@ const shot = async (b, name) => { if (shotsDir) await b.screenshot(path.join(sho
     const phoneY = await b.eval('window.scrollY');
     await b.eval(`document.querySelector('button.step[data-step="design-dev"]').click()`);
     await b.eval('new Promise((r) => setTimeout(r, 500))');
-    check('スマホ幅: 詳細のページは先頭から表示される', (await b.eval('window.scrollY')) === 0, 'scrollY=' + await b.eval('window.scrollY'));
+    const pageTop = await b.eval(`Math.round(document.getElementById('detail-page').getBoundingClientRect().top) || 0`); // -0 は通信で消えるので || 0
+    check('スマホ幅: 詳細ページの先頭(戻るリンクと見出し)が窓の上端に来る', Math.abs(pageTop) <= 1, 'ページ先頭の位置=' + pageTop);
+    check('スマホ幅: 見出し「設計・開発の中身」が最初の画面に見える', await b.eval(`(() => { const r = document.querySelector('#detail-page h2').getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight; })()`), '見えない');
     check('スマホ幅: 詳細は別ページで表示される', await b.eval(`!document.getElementById('detail-page').hidden && document.getElementById('overview').hidden`), '切り替わらない');
     check('スマホ幅: 詳細ページでページ全体が横にはみ出さない', await pageOverflow(b), 'scrollWidth=' + await b.eval('document.documentElement.scrollWidth'));
     check('スマホ幅: 戻るリンクと前後の工程がある', await b.eval(`!!document.querySelector('#detail-page a[href="#"]') && document.querySelectorAll('#detail-page .detail-nav > span').length === 3`), 'ない');
